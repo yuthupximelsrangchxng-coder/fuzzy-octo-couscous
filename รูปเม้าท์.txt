@@ -1,0 +1,61 @@
+-- DRAGON Cursor | เมาส์สีสายรุ้ง ลื่นทุกเฟรม (สคริปต์แยก ใช้เฉพาะเมาส์)
+
+-- ถ้าเคยรันไว้แล้ว ให้ลบตัวเก่าก่อน (กันซ้อน)
+if getgenv().DRAGON_CursorUnload then
+    pcall(getgenv().DRAGON_CursorUnload)
+end
+
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local CURSOR_IMAGE = "rbxassetid://76631660114196" -- รูปเมาส์เดิม
+local CURSOR_SIZE = 20                              -- ขนาดเมาส์ (พิกเซล)
+local RAINBOW_SPEED = 0.5                           -- ยิ่งมากสีวิ่งยิ่งเร็ว
+
+-- พยายามปลด FPS เป็น 240 (ได้เฉพาะ executor ที่รองรับ)
+pcall(function()
+    if setfpscap then setfpscap(240) end
+end)
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "DRAGON_Cursor"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true -- พิกัดตรงกับเมาส์พอดี ไม่เหลื่อมจากแถบบน
+Gui.DisplayOrder = 2147483647
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local ok = pcall(function()
+    Gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+end)
+if not ok or not Gui.Parent then
+    Gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local Cursor = Instance.new("ImageLabel")
+Cursor.Name = "Cursor"
+Cursor.BackgroundTransparency = 1
+Cursor.BorderSizePixel = 0
+Cursor.Image = CURSOR_IMAGE
+Cursor.Size = UDim2.fromOffset(CURSOR_SIZE, CURSOR_SIZE)
+Cursor.ZIndex = 9999
+Cursor.Active = false
+Cursor.Parent = Gui
+
+-- ซ่อนเมาส์เดิมของ Roblox
+local OldIconEnabled = UIS.MouseIconEnabled
+UIS.MouseIconEnabled = false
+
+-- อัปเดตก่อนวาดทุกเฟรม = ไม่หน่วง ตามเมาส์ทันที
+local Connection = RunService.RenderStepped:Connect(function()
+    local Pos = UIS:GetMouseLocation()
+    Cursor.Position = UDim2.fromOffset(Pos.X - 1, Pos.Y - 1)
+    Cursor.ImageColor3 = Color3.fromHSV((os.clock() * RAINBOW_SPEED) % 1, 1, 1)
+    UIS.MouseIconEnabled = false -- กันเกมเปิดเมาส์เดิมกลับมา
+end)
+
+getgenv().DRAGON_CursorUnload = function()
+    Connection:Disconnect()
+    Gui:Destroy()
+    UIS.MouseIconEnabled = OldIconEnabled
+    getgenv().DRAGON_CursorUnload = nil
+end
